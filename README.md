@@ -47,6 +47,12 @@ Leave the app while a GPS session is recording and the live map stays on screen 
 with the time, the distance and how far is left when following a line. Tap it for pause, full screen and close. Closing
 it doesn't stop the recording.
 
+## Your own music
+
+**My Music** lists the songs downloaded to the phone, wherever they were saved, once you allow access to music and audio.
+FitTrack only reads them; it never changes, deletes or uploads them. Sounds under 30 seconds and chat apps' voice messages
+are left out. Songs saved inside other apps, such as Spotify or YouTube Music downloads, can't be read.
+
 ## Finding the way back
 
 - While recording, **Take me back the way I came** guides you to the start along your own track: a dashed line, an arrow

@@ -95,7 +95,7 @@ fun AppRoot() {
     val library = app.library
     library.sharedSong?.let { song ->
         ConfirmDialog("Added to My Music", "\"${song.title}\" by ${song.artist} is saved in FitTrack and plays with the screen locked.", "Play now", destructive = false, dismiss = "Later", onDismiss = { library.sharedSong = null }) {
-            app.player.playLocal(library.songs, library.songs.indexOfFirst { it.file == song.file }.coerceAtLeast(0))
+            app.player.playLocal(library.songs, library.songs.indexOfFirst { it.uri == song.uri }.coerceAtLeast(0))
         }
     }
     library.shareProblem?.let { ConfirmDialog("Couldn't add the song", it, "OK", destructive = false, dismiss = "Close", onDismiss = { library.shareProblem = null }) {} }

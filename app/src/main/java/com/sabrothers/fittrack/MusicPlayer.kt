@@ -153,7 +153,7 @@ class MusicPlayer(private val context: Context, private val scope: CoroutineScop
 
     fun isCurrent(t: Track) = current?.id == t.id
     fun localImage(t: Track): Bitmap? = artwork[t.id]
-    fun artworkUrl(t: Track, size: Int): String? = catalog[t.id]?.artworkUrl100?.replace("100x100", "${size}x$size")
+    fun artworkUrl(t: Track, size: Int): String? = t.cover ?: catalog[t.id]?.artworkUrl100?.replace("100x100", "${size}x$size")
 
     // ---- Starting playback ----
 
@@ -182,10 +182,10 @@ class MusicPlayer(private val context: Context, private val scope: CoroutineScop
         if (songs.isEmpty()) return
         val order = if (shuffled) songs.shuffled() else songs
         val list = Playlist("my-music", "My Music", "Your songs", "Your mix", MY_MUSIC_COLORS, "",
-            order.map { Track(it.title, it.artist, file = it.file) })
+            order.map { it.track })
         begin(list, at, Mode.LOCAL)
-        artwork = songs.mapNotNull { s -> s.artwork?.let { s.file.name to it } }.toMap()
-        startJob = scope.launch { start(list.tracks.map { item(it, Uri.fromFile(it.file), list.name) }, at) }
+        artwork = songs.mapNotNull { s -> s.artwork?.let { s.track.id to it } }.toMap()
+        startJob = scope.launch { start(list.tracks.map { item(it, it.uri!!.toUri(), list.name) }, at) }
     }
 
     private fun begin(list: Playlist, at: Int, newMode: Mode) {
@@ -296,7 +296,7 @@ class MusicPlayer(private val context: Context, private val scope: CoroutineScop
         if (c == null || !c.isConnected || c.mediaItemCount == 0) {
             // The system stopped the player after a long pause: start the same song again.
             val p = playlist ?: return
-            if (mode == Mode.LOCAL) playLocal(app.library.songs, app.library.songs.indexOfFirst { it.file == current?.file }.coerceAtLeast(0))
+            if (mode == Mode.LOCAL) playLocal(app.library.songs, app.library.songs.indexOfFirst { it.uri == current?.uri }.coerceAtLeast(0))
             else play(p, index)
             return
         }
@@ -355,7 +355,7 @@ class MusicPlayer(private val context: Context, private val scope: CoroutineScop
 
     /** Looks up artwork and preview links for the playlist's songs. */
     suspend fun prefetch(list: Playlist) {
-        val missing = list.tracks.filter { it.file == null && it.id !in catalog }
+        val missing = list.tracks.filter { it.uri == null && it.id !in catalog }
         if (missing.isEmpty()) return
         coroutineScope {
             missing.map { t -> async { search(t)?.let { catalog[t.id] = it } } }.awaitAll()

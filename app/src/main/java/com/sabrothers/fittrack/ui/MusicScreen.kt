@@ -1,6 +1,7 @@
 package com.sabrothers.fittrack.ui
 
 import android.graphics.Bitmap
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -9,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -66,7 +68,7 @@ fun MusicScreen() = ScreenColumn {
         PillPicker(MusicSource.entries, player.source, label = { it.label }) { player.source = it }
         Text(player.source.detail, Modifier.padding(horizontal = 6.dp), color = Ink.text3, style = Type.labelMedium)
     }
-    ListCard(Icons.Rounded.LibraryMusic, Brand.aqua, "My Music", if (songs == 0) "Add your own songs. They play with the screen locked." else "$songs song${if (songs == 1) "" else "s"} · plays with the screen locked", null, glow = Ink.aqua) {
+    ListCard(Icons.Rounded.LibraryMusic, Brand.aqua, "My Music", if (songs == 0) "The songs on this phone. They play with the screen locked." else "$songs song${if (songs == 1) "" else "s"} · plays with the screen locked", null, glow = Ink.aqua) {
         app.pages[Tab.MUSIC].add(Page.MyMusic)
     }
     Overline("Recommended for you", Modifier.padding(top = 8.dp))
@@ -91,14 +93,14 @@ private fun ListCard(icon: ImageVector, colors: List<Color>, title: String, subt
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SongRow(t: Track, detail: String, colors: List<Color>, onLongClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+private fun SongRow(t: Track, detail: String, colors: List<Color>, onLongClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null, image: Bitmap? = null, onClick: () -> Unit) {
     val player = app.player
     val current = player.isCurrent(t)
     Row(
         Modifier.fillMaxWidth().clip(round(12)).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(vertical = 8.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
-        Artwork(player.artworkUrl(t, 200), app.library.songs.find { it.file == t.file && t.file != null }?.artwork, colors, 46.dp)
+        Artwork(player.artworkUrl(t, 200), image, colors, 46.dp)
         Column(Modifier.weight(1f)) {
             Text(t.title, color = if (current) Ink.ember else Ink.text, style = Type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(detail, color = Ink.text2, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -166,7 +168,7 @@ fun PlaylistPage(p: Playlist, onBack: () -> Unit) = PageScaffold(p.name, onBack)
 }
 
 @Composable
-fun MyMusicPage(onBack: () -> Unit) = PageScaffold("My Music", onBack) {
+fun MyMusicPage(onBack: () -> Unit) {
     val library = app.library
     val player = app.player
     val songs = library.songs
@@ -178,36 +180,58 @@ fun MyMusicPage(onBack: () -> Unit) = PageScaffold("My Music", onBack) {
             app.store.show(if (n == 0) "No songs were added. FitTrack plays MP3, M4A, AAC, WAV, FLAC and OGG." else "Added $n song${if (n == 1) "" else "s"}")
         }
     }
-    LaunchedEffect(Unit) { library.reload() }
+    val findSongs = { app.ask(MusicLibrary.PERMISSION) { app.scope.launch { library.reload() } } }
+    // Asks the first time this page is opened; after a "no", only when tapping the card below.
+    LaunchedEffect(Unit) { if (app.wasAsked(MusicLibrary.PERMISSION)) library.reload() else findSongs() }
 
-    Row(Modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        GradientButton("Play", Modifier.weight(1f), Icons.Rounded.PlayArrow, Brand.aqua, songs.isNotEmpty()) { player.playLocal(songs) }
-        OutlineButton("Shuffle", Modifier.weight(1f), Icons.Rounded.Shuffle, songs.isNotEmpty()) { player.playLocal(songs, shuffled = true) }
-    }
-    PremiumCard(padding = 16.dp, radius = 24) {
-        Overline("Add songs", Modifier.padding(bottom = 4.dp))
-        AddRow(Icons.Rounded.Folder, "Import from this phone", "Pick songs from Downloads, Drive or an SD card.") { picker.launch(arrayOf("audio/*", "application/ogg")) }
-        HairlineDivider()
-        AddRow(Icons.Rounded.Wifi, "Wi-Fi Transfer from computer", "Drag songs into a web page on the same Wi-Fi.") { transfer = true }
-        HairlineDivider()
-        AddRow(Icons.Rounded.Share, "Share from another app", "Tap Share on a song file in Files, WhatsApp or Gmail and choose FitTrack.", null)
-        HairlineDivider()
-        AddRow(Icons.Rounded.Usb, "Copy over USB cable", "Connect the phone to your computer, choose File transfer, copy songs into the Music or Download folder, then use Import above.", null)
-    }
-    PremiumCard(padding = 16.dp, radius = 24) {
-        Overline("Songs (${songs.size})", Modifier.padding(bottom = 4.dp))
-        if (songs.isEmpty()) Text(if (library.isScanning) "Loading…" else "No songs yet. Add MP3, M4A, WAV, FLAC or OGG files using one of the options above.", color = Ink.text2, style = Type.bodyMedium)
-        songs.forEachIndexed { i, s ->
+    LazyPageScaffold("My Music", onBack) {
+        item {
+            Row(Modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                GradientButton("Play", Modifier.weight(1f), Icons.Rounded.PlayArrow, Brand.aqua, songs.isNotEmpty()) { player.playLocal(songs) }
+                OutlineButton("Shuffle", Modifier.weight(1f), Icons.Rounded.Shuffle, songs.isNotEmpty()) { player.playLocal(songs, shuffled = true) }
+            }
+        }
+        if (!library.canReadPhone && !library.isScanning) item {
+            PremiumCard(Modifier.padding(top = 12.dp), glow = Ink.aqua, padding = 16.dp, radius = 24) {
+                AddRow(Icons.Rounded.LibraryMusic, "Show the songs on this phone", "Allow access to music and audio, and your downloaded songs appear here. If Android doesn't ask, turn it on in FitTrack's permissions.") {
+                    val before = SystemClock.elapsedRealtime()
+                    app.ask(MusicLibrary.PERMISSION) {
+                        app.scope.launch {
+                            library.reload()
+                            // Android answers at once, without asking, after two refusals.
+                            if (!library.canReadPhone && SystemClock.elapsedRealtime() - before < 500) app.openSettings()
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Overline("Songs (${songs.size})", Modifier.padding(top = 20.dp, bottom = 4.dp))
+            if (songs.isEmpty()) Text(if (library.isScanning) "Loading…" else "No songs yet. Songs you download to this phone appear here, or add some using the options below.", color = Ink.text2, style = Type.bodyMedium)
+        }
+        itemsIndexed(songs, key = { _, s -> s.uri }) { i, s ->
             if (i > 0) HairlineDivider()
-            SongRow(Track(s.title, s.artist, file = s.file), "${s.artist} · ${durationString(s.durationSec)}", Brand.aqua, trailing = {
-                RoundIconButton(Icons.Rounded.DeleteOutline, "Delete ${s.title}", container = Color.Transparent, tint = Ink.text3) { deleting = s }
+            SongRow(s.track, "${s.artist} · ${durationString(s.durationSec)}", Brand.aqua, image = s.artwork, trailing = if (s.file == null) null else {
+                { RoundIconButton(Icons.Rounded.DeleteOutline, "Delete ${s.title}", container = Color.Transparent, tint = Ink.text3) { deleting = s } }
             }) { player.playLocal(songs, i) }
+        }
+        item {
+            PremiumCard(Modifier.padding(top = 20.dp), padding = 16.dp, radius = 24) {
+                Overline("Add more songs", Modifier.padding(bottom = 4.dp))
+                AddRow(Icons.Rounded.Folder, "Pick files", "Add single songs, for example from Drive.") { picker.launch(arrayOf("audio/*", "application/ogg")) }
+                HairlineDivider()
+                AddRow(Icons.Rounded.Wifi, "Wi-Fi Transfer from computer", "Drag songs into a web page on the same Wi-Fi.") { transfer = true }
+                HairlineDivider()
+                AddRow(Icons.Rounded.Share, "Share from another app", "Tap Share on a song file in Files, WhatsApp or Gmail and choose FitTrack.", null)
+                HairlineDivider()
+                AddRow(Icons.Rounded.Usb, "Copy over USB cable", "Connect the phone to your computer, choose File transfer and copy songs into the Music or Download folder.", null)
+            }
         }
     }
     deleting?.let { s ->
         ConfirmDialog("Delete \"${s.title}\"?", "This removes FitTrack's copy of the song.", "Delete", onDismiss = { deleting = null }) {
-            if (player.isCurrent(Track(s.title, s.artist, file = s.file))) player.close()
-            library.delete(s)
+            if (player.isCurrent(s.track)) player.close()
+            app.scope.launch { library.delete(s) }
         }
     }
     if (transfer) TransferSheet { transfer = false }

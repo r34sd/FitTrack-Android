@@ -10,6 +10,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -340,17 +342,28 @@ fun ScreenColumn(content: @Composable ColumnScope.() -> Unit) = Column(
 
 /** Page on top of a tab, with a back button. */
 @Composable
-fun PageScaffold(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun PageScaffold(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) = PageFrame(title, onBack) {
+    Column(
+        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 28.dp),
+        Arrangement.spacedBy(12.dp), content = content,
+    )
+}
+
+/** Like [PageScaffold], for pages with long lists: only the rows on screen are built. */
+@Composable
+fun LazyPageScaffold(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) = PageFrame(title, onBack) {
+    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 28.dp), content = content)
+}
+
+@Composable
+private fun PageFrame(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().background(Ink.bg).statusBarsPadding()) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", container = Color.Transparent, onClick = onBack)
             Text(title, Modifier.padding(start = 8.dp), color = Ink.text, style = Type.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 28.dp),
-            Arrangement.spacedBy(12.dp), content = content,
-        )
+        content()
     }
 }
 

@@ -213,5 +213,23 @@ class MusicTest {
         dir.deleteRecursively()
     }
 
+    @Test fun phoneSongsLeaveOutSoundsAndVoiceMessages() {
+        val chat = "/storage/emulated/0/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Audio"
+        assertTrue(MusicLibrary.isSong("/storage/emulated/0/Download/Wi-Fi Direct/a.mp3", 200_000))
+        assertTrue(MusicLibrary.isSong("$chat/a.mp3", 200_000))
+        assertTrue(MusicLibrary.isSong("/storage/emulated/0/Music/a.opus", 200_000))
+        assertFalse(MusicLibrary.isSong("$chat/voice.opus", 90_000))
+        assertFalse(MusicLibrary.isSong("/storage/emulated/0/Music/click.mp3", 2_000))
+        assertFalse(MusicLibrary.isSong("/storage/emulated/0/VidMate/download/a.au", 0))
+    }
+
+    @Test fun sameSongIsListedOnce() {
+        fun song(title: String, sec: Double, file: File? = null, artist: String = "A") = LocalSong("x", title, artist, sec, file)
+        val mine = song("Beta", 200.1, File("b.mp3"))
+        val all = MusicLibrary.merge(listOf(mine), listOf(song("beta", 200.2), song("alpha", 100.0), song("Alpha", 100.0), song("Alpha", 150.0), song("Beta", 200.0, artist = "B")))
+        assertEquals(listOf("alpha", "Alpha", "Beta", "Beta"), all.map { it.title })
+        assertTrue(mine in all)
+    }
+
     @Test fun everyPlaylistSongHasAVideo() = Playlists.all.flatMap { it.tracks }.forEach { assertEquals(it.title, 11, it.youtubeId?.length) }
 }

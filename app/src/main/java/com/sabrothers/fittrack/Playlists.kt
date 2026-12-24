@@ -6,14 +6,22 @@ import com.sabrothers.fittrack.ui.Brand
 import java.io.File
 import java.time.LocalTime
 
-/** [file] is set for the user's own songs (My Music). [youtubeId] is the official video. */
-data class Track(val title: String, val artist: String, val youtubeId: String? = null, val file: File? = null) {
-    val id: String get() = file?.name ?: "$title|$artist"
+/** [uri] is set for the user's own songs (My Music), [cover] for those with album art on the phone. [youtubeId] is the official video. */
+data class Track(val title: String, val artist: String, val youtubeId: String? = null, val uri: String? = null, val cover: String? = null) {
+    val id: String get() = uri ?: "$title|$artist"
     val query: String get() = "$title $artist"
 }
 
-/** A song file the user added. */
-class LocalSong(val file: File, val title: String, val artist: String, val durationSec: Double, val artwork: Bitmap?)
+/**
+ * One of the user's own songs: either a copy added to FitTrack ([file] is set, and [artwork] if it has any),
+ * or a song found on the phone, which FitTrack only reads ([cover] is its album art).
+ */
+class LocalSong(
+    val uri: String, val title: String, val artist: String, val durationSec: Double,
+    val file: File? = null, val artwork: Bitmap? = null, val cover: String? = null,
+) {
+    val track get() = Track(title, artist, uri = uri, cover = cover)
+}
 
 data class Playlist(
     val id: String, val name: String, val subtitle: String, val tempo: String,
