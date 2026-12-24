@@ -44,7 +44,7 @@ Keep the key: updates must be signed with the same one. An app installed with th
 | File | What it does |
 | --- | --- |
 | `Models.kt`, `Stats.kt`, `WorkoutStore.kt` | Workouts, all the formulas, saving |
-| `GymPlans.kt` | Exercise list with form tips, gym plans |
+| `GymPlans.kt`, `GymProgress.kt` | Exercise list with form tips, gym plans, progress per exercise |
 | `MotionTracker.kt`, `StepLog.kt`, `AutoTracker.kt` | Steps, movement recognition, automatic sessions |
 | `RouteTracker.kt`, `TrackFinder.kt`, `ui/InkMap.kt` | GPS recording, track search and directions, the map |
 | `WayBack.kt`, `OfflineMaps.kt` | Guidance along a line, saving the current track, offline maps |

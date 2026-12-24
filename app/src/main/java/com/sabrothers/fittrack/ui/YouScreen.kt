@@ -68,6 +68,7 @@ fun YouScreen() = ScreenColumn {
         Overline("Weekly volume · ${store.unit}")
         WeekChart(weeks.map { it.weekStart to it.volume }, Brand.aqua, Ink.aqua, null)
     }
+    GymProgressCard()
     PremiumCard {
         Overline("Personal records")
         if (store.personalRecords.isEmpty()) Text("Track a strength session and tick off sets with a weight to start setting records.", Modifier.padding(top = 12.dp), color = Ink.text2, style = Type.bodyMedium)
