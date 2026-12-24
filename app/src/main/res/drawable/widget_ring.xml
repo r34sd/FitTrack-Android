@@ -1,0 +1,5 @@
+<!-- Example ring for the widget picker; the real one is drawn by FitWidget. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="100dp" android:height="100dp" android:viewportWidth="100" android:viewportHeight="100">
+    <path android:strokeColor="#14FFFFFF" android:strokeWidth="10" android:pathData="M50,6a44,44 0,1 1,-0.01 0z" />
+    <path android:strokeColor="#FF6A45" android:strokeLineCap="round" android:strokeWidth="10" android:pathData="M50,6A44,44 0,1 1,6 50" />
+</vector>

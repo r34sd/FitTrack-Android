@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Songs are left out: they can be far bigger than the backup limit. -->
+<full-backup-content>
+    <exclude domain="external" path="Music" />
+</full-backup-content>

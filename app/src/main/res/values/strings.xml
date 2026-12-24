@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">FitTrack</string>
+    <string name="widget_name">FitTrack Today</string>
+    <string name="widget_description">Your daily goal ring, steps, calories, water and streak, or the session you\'re recording.</string>
+</resources>

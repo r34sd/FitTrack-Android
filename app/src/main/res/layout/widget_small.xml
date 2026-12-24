@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_bg" android:padding="14dp" android:theme="@style/Theme.FitTrack">
+    <LinearLayout android:id="@+id/today" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_horizontal" android:orientation="vertical">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <ImageView android:id="@+id/ring" android:src="@drawable/widget_ring" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" />
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center_horizontal" android:orientation="vertical">
+                <TextView android:id="@+id/minutes" style="@style/Widget.Label" android:fontFamily="sans-serif-light" android:includeFontPadding="false" android:text="22" android:textSize="26sp" />
+                <TextView android:id="@+id/goal" style="@style/Widget.Label" android:text="of 30 min" android:textColor="#9D9DA8" android:textSize="10sp" />
+            </LinearLayout>
+        </FrameLayout>
+        <TextView android:id="@+id/footer" style="@style/Widget.Label" android:layout_marginTop="6dp" android:textColor="#5CD6E8" android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/live" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="vertical" android:visibility="gone">
+        <TextView android:id="@+id/live_status" style="@style/Widget.Label" android:textColor="#FF6A45" android:textSize="11sp" android:textStyle="bold" />
+        <TextView android:id="@+id/live_title" style="@style/Widget.Label" android:layout_marginTop="4dp" android:textSize="15sp" android:textStyle="bold" />
+        <Chronometer android:id="@+id/live_clock" style="@style/Widget.Label" android:fontFamily="sans-serif-light" android:textSize="30sp" />
+        <TextView android:id="@+id/live_metrics" style="@style/Widget.Label" android:textColor="#5CD6E8" android:textStyle="bold" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitTrack · Wi-Fi Transfer</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: Segoe UI, Roboto, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 20px; }
+  h1 { font-size: 26px; margin-bottom: 4px; }
+  p.sub { color: #888; margin-top: 0; }
+  #drop { border: 2px dashed #f28c28; border-radius: 16px; padding: 48px 20px; text-align: center; cursor: pointer;
+          transition: background .15s; }
+  #drop.over { background: rgba(242,140,40,.12); }
+  #drop strong { font-size: 18px; }
+  ul { list-style: none; padding: 0; }
+  li { padding: 10px 0; border-bottom: 1px solid rgba(128,128,128,.25); display: flex; gap: 12px; align-items: center; }
+  li span.name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  progress { width: 140px; accent-color: #f28c28; }
+  .ok { color: #2a9d4b; } .err { color: #d33; }
+</style></head>
+<body>
+  <h1>🏋️ FitTrack Wi-Fi Transfer</h1>
+  <p class="sub">Send songs to your phone. Keep the transfer screen open in FitTrack until uploads finish.</p>
+  <div id="drop"><strong>Drop songs here</strong><br><br>or click to choose files<br>
+    <small>MP3, M4A, AAC, WAV, FLAC, OGG</small></div>
+  <input id="pick" type="file" multiple accept=".mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.m4b,audio/*" hidden>
+  <ul id="list"></ul>
+<script>
+  const drop = document.getElementById('drop'), pick = document.getElementById('pick'), list = document.getElementById('list');
+  const queue = []; let busy = false;
+  drop.onclick = () => pick.click();
+  pick.onchange = () => { add(pick.files); pick.value = ''; };
+  ['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', ev => add(ev.dataTransfer.files));
+  function add(files) {
+    for (const f of files) {
+      const li = document.createElement('li');
+      li.innerHTML = '<span class="name"></span><progress max="100" value="0"></progress><span class="st">Waiting</span>';
+      li.querySelector('.name').textContent = f.name;
+      list.appendChild(li); queue.push({ f, li });
+    }
+    next();
+  }
+  function next() {
+    if (busy || !queue.length) return;
+    busy = true;
+    const { f, li } = queue.shift(), bar = li.querySelector('progress'), st = li.querySelector('.st');
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/TOKEN/upload?name=' + encodeURIComponent(f.name));
+    xhr.upload.onprogress = e => { if (e.lengthComputable) { bar.value = e.loaded / e.total * 100; st.textContent = Math.round(bar.value) + '%'; } };
+    xhr.onload = () => {
+      const ok = xhr.status === 200;
+      bar.value = 100; st.textContent = ok ? 'Sent ✓' : (xhr.status === 415 ? 'Not an audio file' : 'Failed');
+      st.className = 'st ' + (ok ? 'ok' : 'err'); busy = false; next();
+    };
+    xhr.onerror = () => { st.textContent = 'Failed (is FitTrack still open?)'; st.className = 'st err'; busy = false; next(); };
+    st.textContent = '0%'; xhr.send(f);
+  }
+</script>
+</body></html>

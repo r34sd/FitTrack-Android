@@ -1,0 +1,14 @@
+<resources>
+    <color name="ink_bg">#0A0A0E</color>
+    <style name="Theme.FitTrack" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ink_bg</item>
+    </style>
+    <style name="Widget.Label" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">#F4F4F6</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+</resources>
