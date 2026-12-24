@@ -13,8 +13,6 @@ enum class MuscleGroup(val label: String) {
     ARMS("Arms"), CORE("Core"), CARDIO("Cardio"), OTHER("Other"),
 }
 
-data class ExerciseTemplate(val name: String, val muscle: MuscleGroup)
-
 private fun newId() = UUID.randomUUID().toString()
 
 @Serializable
@@ -26,6 +24,8 @@ data class WorkoutExercise(
     val muscle: MuscleGroup,
     val sets: List<SetEntry>,
     val id: String = newId(),
+    /** Sets and reps to aim for, when it came from a gym plan. */
+    val target: String? = null,
 ) {
     val volume: Double get() = sets.filter { it.done }.sumOf { it.reps * it.weight }
     val bestWeight: Double get() = sets.filter { it.done }.maxOfOrNull { it.weight } ?: 0.0
@@ -84,16 +84,6 @@ fun Long.toLocalDate(zone: ZoneId = ZoneId.systemDefault()): LocalDate =
 data class DayStat(val day: LocalDate, val value: Int)
 data class PersonalRecord(val name: String, val weight: Double, val date: Long)
 data class WeekStat(val weekStart: LocalDate, val volume: Double, val count: Int)
-
-val exerciseLibrary: List<ExerciseTemplate> = listOf(
-    MuscleGroup.CHEST to listOf("Bench Press", "Incline Dumbbell Press", "Push-up", "Chest Fly"),
-    MuscleGroup.BACK to listOf("Deadlift", "Pull-up", "Barbell Row", "Lat Pulldown"),
-    MuscleGroup.LEGS to listOf("Squat", "Leg Press", "Lunge", "Romanian Deadlift", "Calf Raise"),
-    MuscleGroup.SHOULDERS to listOf("Overhead Press", "Lateral Raise", "Face Pull"),
-    MuscleGroup.ARMS to listOf("Bicep Curl", "Hammer Curl", "Tricep Pushdown", "Dips"),
-    MuscleGroup.CORE to listOf("Plank", "Crunch", "Hanging Leg Raise"),
-    MuscleGroup.CARDIO to listOf("Running", "Cycling", "Rowing Machine", "Jump Rope"),
-).flatMap { (m, names) -> names.map { ExerciseTemplate(it, m) } }
 
 // ---- Formatting ----
 

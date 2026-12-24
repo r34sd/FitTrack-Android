@@ -62,6 +62,7 @@ private fun LogWorkoutScreen() {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { ScreenHeader("New session", "Log workout") }
+        item { GymPlanCard() }
         item {
             PremiumCard {
                 Overline("Activity")
@@ -178,6 +179,61 @@ private fun HistoryRow(w: Workout, modifier: Modifier) {
     }
 }
 
+// ---- Gym plans ----
+
+@Composable
+private fun GymPlanCard() {
+    val store = app.store
+    var open by rememberSaveable { mutableStateOf(false) }
+    val next = store.gymProgramme.next(store.workouts)
+    PremiumCard(glow = Ink.ember, padding = 16.dp, onClick = { open = true }) {
+        Row(Modifier, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            GradientTile(Icons.Rounded.FitnessCenter, Brand.ember, 52.dp)
+            Column(Modifier.weight(1f)) {
+                Overline("Gym plan · next up", color = Ink.ember)
+                Text(next.name, color = Ink.text, style = Type.titleLarge)
+                Text("${next.items.size} exercises · about ${next.minutes} min", color = Ink.text2, style = Type.bodySmall)
+            }
+            Icon(Icons.Rounded.ChevronRight, null, tint = Ink.text3)
+        }
+    }
+    if (open) GymPlanSheet { open = false }
+}
+
+@Composable
+private fun GymPlanSheet(onDismiss: () -> Unit) = InkSheet(onDismiss) {
+    val store = app.store
+    val programme = store.gymProgramme
+    var plan by remember(programme) { mutableStateOf(programme.next(store.workouts)) }
+    ScreenHeader("Gym plan", plan.name)
+    PillPicker(GymProgramme.entries, programme, label = { it.label }) { store.gymProgramme = it }
+    Text(programme.schedule, color = Ink.text2, style = Type.bodyMedium)
+    PillPicker(programme.plans, plan, label = { it.short }) { plan = it }
+    Text("${plan.focus} · ${plan.sets} sets · about ${plan.minutes} min", color = Ink.gold, style = Type.labelLarge)
+    GradientButton("Start ${plan.name}", icon = Icons.Rounded.PlayArrow) { onDismiss(); store.startPlan(plan) }
+    plan.items.forEach { item ->
+        val t = exerciseNamed(item.exercise)
+        Row(Modifier, Arrangement.spacedBy(14.dp)) {
+            IconBadge((t?.muscle ?: MuscleGroup.OTHER).icon, Ink.ember, 40.dp)
+            Column(Modifier.weight(1f)) {
+                Text(item.exercise, color = Ink.text, style = Type.titleMedium)
+                Text(listOfNotNull(item.target, t?.equipment?.label).joinToString("  ·  "), color = Ink.gold, style = Type.labelMedium)
+                t?.tip?.let { Text(it, Modifier.padding(top = 2.dp), color = Ink.text2, style = Type.bodySmall) }
+            }
+        }
+    }
+    HairlineDivider()
+    Column(Modifier, Arrangement.spacedBy(8.dp)) {
+        Overline("How to do it")
+        listOf(
+            "Warm up for 5 minutes, then do a light set or two of the first exercise.",
+            "Pick a weight that leaves you 1 to 3 good reps short of your limit. With two dumbbells, enter the weight of one.",
+            "When every set reaches the top of its rep range, add the smallest weight step next time.",
+            "Stop if something hurts. If you're new to lifting or have an injury, get a trainer or doctor to check first.",
+        ).forEach { Text(it, color = Ink.text2, style = Type.bodyMedium) }
+    }
+}
+
 // ---- Strength session ----
 
 @Composable
@@ -233,6 +289,11 @@ private fun ExerciseCard(e: WorkoutExercise, modifier: Modifier) = PremiumCard(m
         Icon(e.muscle.icon, null, Modifier.size(20.dp), Ink.ember)
         Text(e.name, Modifier.weight(1f).padding(start = 10.dp), color = Ink.text, style = Type.titleMedium)
         RoundIconButton(Icons.Rounded.DeleteOutline, "Remove ${e.name}", size = 40.dp, container = Color.Transparent, tint = Ink.text3) { store.removeExercise(e.id) }
+    }
+    val tip = exerciseNamed(e.name)?.tip
+    if (e.target != null || tip != null) Column(Modifier.padding(start = 30.dp, bottom = 6.dp)) {
+        e.target?.let { Text("Aim for $it", color = Ink.gold, style = Type.labelLarge) }
+        tip?.let { Text(it, color = Ink.text2, style = Type.bodySmall) }
     }
     e.sets.forEachIndexed { i, set ->
         key(set.id) {
@@ -311,17 +372,18 @@ private fun ExercisePicker(onDismiss: () -> Unit) = InkSheet(onDismiss) {
     val q = search.trim()
     val pick = { t: ExerciseTemplate -> app.store.addExercise(t); onDismiss() }
     ScreenHeader("Strength session", "Add exercise")
-    InkField(search, { search = it }, Modifier.fillMaxWidth().height(50.dp), placeholder = "Search or type a new exercise", leading = Icons.Rounded.Search)
+    InkField(search, { search = it }, Modifier.fillMaxWidth().height(50.dp), placeholder = "Search by name or equipment", leading = Icons.Rounded.Search)
     if (q.isNotEmpty() && exerciseLibrary.none { it.name.equals(q, ignoreCase = true) }) {
         PlainButton("Add \"$q\"", color = Ink.ember, icon = Icons.Rounded.AddCircle) { pick(ExerciseTemplate(q, MuscleGroup.OTHER)) }
     }
-    exerciseLibrary.filter { it.name.contains(q, ignoreCase = true) }.groupBy { it.muscle }.forEach { (muscle, items) ->
+    exerciseLibrary.filter { it.name.contains(q, ignoreCase = true) || it.equipment.label.contains(q, ignoreCase = true) }.groupBy { it.muscle }.forEach { (muscle, items) ->
         Column {
             Overline(muscle.label, Modifier.padding(bottom = 4.dp))
             items.forEach { t ->
                 Row(Modifier.fillMaxWidth().clickable { pick(t) }.heightIn(min = 48.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                     Icon(muscle.icon, null, Modifier.size(20.dp), Ink.ember)
-                    Text(t.name, color = Ink.text, style = Type.bodyLarge)
+                    Text(t.name, Modifier.weight(1f), color = Ink.text, style = Type.bodyLarge)
+                    if (t.equipment != Equipment.OTHER) Text(t.equipment.label, color = Ink.text3, style = Type.labelMedium)
                 }
             }
         }

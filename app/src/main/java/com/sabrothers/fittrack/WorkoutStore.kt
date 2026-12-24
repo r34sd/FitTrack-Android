@@ -96,6 +96,7 @@ class WorkoutStore(context: Context, scope: CoroutineScope) {
     var weightKg by Saved(prefs.getFloat("weightKg", 70f).toDouble()) { v -> prefs.edit().putFloat("weightKg", v.toFloat()).apply() }
     var stepGoal by Saved(prefs.getInt("stepGoal", 10_000)) { v -> prefs.edit().putInt("stepGoal", v).apply() }
     var lastActivity by Saved(enumPref("lastActivity", ActivityType.RUNNING)) { v -> prefs.edit().putString("lastActivity", v.name).apply() }
+    var gymProgramme by Saved(enumPref("gymProgramme", GymProgramme.DUMBBELLS)) { v -> prefs.edit().putString("gymProgramme", v.name).apply() }
     var musicService by Saved(enumPref("musicService", MusicService.SPOTIFY)) { v -> prefs.edit().putString("musicService", v.name).apply() }
     var profile by Saved(
         prefs.getString("profile", null)?.let { runCatching { json.decodeFromString<UserProfile>(it) }.getOrNull() } ?: UserProfile()
@@ -225,9 +226,14 @@ class WorkoutStore(context: Context, scope: CoroutineScope) {
         selectedTab = Tab.WORKOUTS
     }
 
+    fun startPlan(plan: GymPlan) {
+        active = Workout(plan.name, System.currentTimeMillis(), exercises = plan.exercises(workouts))
+        selectedTab = Tab.WORKOUTS
+    }
+
     fun repeatWorkout(old: Workout) {
         active = Workout(old.name, System.currentTimeMillis(), exercises = old.exercises.map { ex ->
-            WorkoutExercise(ex.name, ex.muscle, ex.sets.map { SetEntry(it.reps, it.weight) })
+            WorkoutExercise(ex.name, ex.muscle, ex.sets.map { SetEntry(it.reps, it.weight) }, target = ex.target)
         })
         selectedTab = Tab.WORKOUTS
     }

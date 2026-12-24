@@ -8,7 +8,7 @@ maps, track search and online music contact the services listed below.
 
 ## Install on a phone
 
-1. On the phone, download [FitTrack-1.0.apk](https://github.com/r34sd/FitTrack-Android/releases/download/v1.0/FitTrack-1.0.apk) and open it.
+1. On the phone, download [FitTrack-1.1.apk](https://github.com/r34sd/FitTrack-Android/releases/download/v1.1/FitTrack-1.1.apk) and open it.
 2. Allow installs from that app when Android asks.
 
 Or, with USB debugging on: open this folder in Android Studio, choose the phone and press Run.
@@ -44,6 +44,7 @@ Keep the key: updates must be signed with the same one. An app installed with th
 | File | What it does |
 | --- | --- |
 | `Models.kt`, `Stats.kt`, `WorkoutStore.kt` | Workouts, all the formulas, saving |
+| `GymPlans.kt` | Exercise list with form tips, gym plans |
 | `MotionTracker.kt`, `StepLog.kt`, `AutoTracker.kt` | Steps, movement recognition, automatic sessions |
 | `RouteTracker.kt`, `TrackFinder.kt`, `ui/InkMap.kt` | GPS recording, track search and directions, the map |
 | `WayBack.kt`, `OfflineMaps.kt` | Guidance along a line, saving the current track, offline maps |
