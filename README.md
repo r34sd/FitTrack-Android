@@ -8,7 +8,7 @@ maps, track search and online music contact the services listed below.
 
 ## Install on a phone
 
-1. Build the release APK (see below), copy `app/build/outputs/apk/release/app-release.apk` to the phone and open it.
+1. On the phone, download [FitTrack-1.0.apk](https://github.com/r34sd/FitTrack-Android/releases/download/v1.0/FitTrack-1.0.apk) and open it.
 2. Allow installs from that app when Android asks.
 
 Or, with USB debugging on: open this folder in Android Studio, choose the phone and press Run.
