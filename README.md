@@ -26,9 +26,20 @@ gradlew.bat :app:testDebugUnitTest    unit tests
 
 ## Publishing
 
-The release APK is signed with your computer's debug key, which Google Play refuses. To publish, create an upload key
-in Android Studio (Build > Generate Signed App Bundle) and raise `versionCode` in `app/build.gradle.kts` for each release.
-Keep the key: updates must be signed with the same one. An app installed with the debug key has to be uninstalled first.
+`assembleRelease` signs with your computer's debug key, which is fine for your own phone. To share the app, use your own key
+(Windows PowerShell):
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\create-signing-key.ps1               once: asks for a password
+powershell -ExecutionPolicy Bypass -File scripts\sign-release.ps1 -Out FitTrack.apk    each release
+```
+
+- The key is kept in `.fittrack-signing` in your user folder, outside the project. Back up `fittrack.p12` and
+  `old-test-key.keystore`, and remember the password: without them you can't update the app on people's phones.
+- FitTrack 1.0 to 1.2 were signed with a debug key. The signed APK carries proof of the switch to the new key, so phones
+  with those versions can update and keep their workouts.
+- Raise `versionCode` in `app/build.gradle.kts` for each release.
+- Google Play wants an app bundle (`gradlew.bat :app:bundleRelease`) signed with your key, not this APK.
 
 ## Finding the way back
 

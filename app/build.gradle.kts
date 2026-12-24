@@ -25,7 +25,7 @@ android {
         }
         release {
             // Signed with this computer's debug key so it can be installed directly.
-            // Google Play needs your own key: see "Publishing" in README.md.
+            // For sharing, sign it again with your own key: see "Publishing" in README.md.
             signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
