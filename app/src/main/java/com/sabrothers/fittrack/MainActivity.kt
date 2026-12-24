@@ -1,9 +1,15 @@
 package com.sabrothers.fittrack
 
+import android.app.PictureInPictureParams
+import android.app.RemoteAction
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.util.Rational
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -36,6 +42,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(dark, dark)
         super.onCreate(savedInstanceState)
         app.permissionLauncher = launcher
+        addOnPictureInPictureModeChangedListener { app.onFloating(it.isInPictureInPictureMode) }
         setContent {
             // YouTube stops when the screen locks, and an interval timer is no use on a dark screen.
             val keepOn = (app.player.mode == MusicPlayer.Mode.YOUTUBE && app.player.isPlaying) || app.timer.running || app.transferOpen
@@ -43,6 +50,9 @@ class MainActivity : ComponentActivity() {
                 if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
+            val recording = app.routes.session != null
+            val paused = app.routes.isPaused
+            LaunchedEffect(recording, paused) { if (canFloat) setPictureInPictureParams(floatingMap(recording, paused)) }
             FitTrackTheme { AppRoot() }
         }
         if (savedInstanceState == null) handle(intent)
@@ -51,6 +61,31 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
+    }
+
+    // ---- Floating map while a GPS session is recording ----
+
+    private val canFloat by lazy { packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) }
+
+    private fun floatingMap(recording: Boolean, paused: Boolean): PictureInPictureParams {
+        val label = if (paused) "Resume" else "Pause"
+        val icon = Icon.createWithResource(this, if (paused) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause)
+        return PictureInPictureParams.Builder().setAspectRatio(Rational(4, 5))
+            .setActions(if (recording) listOf(RemoteAction(icon, label, label, SessionService.pauseIntent(this))) else emptyList())
+            .apply { if (Build.VERSION.SDK_INT >= 31) setAutoEnterEnabled(recording).setSeamlessResizeEnabled(false) }
+            .build()
+    }
+
+    /** Before Android 12 the app has to ask for the floating window itself. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT >= 31 || !canFloat || app.routes.session == null || waiting.isNotEmpty()) return
+        try {
+            enterPictureInPictureMode(floatingMap(true, app.routes.isPaused))
+        } catch (e: IllegalStateException) {
+            // Turned off for FitTrack in the phone's settings. The notification still shows the session.
+            android.util.Log.w("FitTrack", "No floating map", e)
+        }
     }
 
     override fun onStart() {

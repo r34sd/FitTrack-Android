@@ -41,6 +41,12 @@ powershell -ExecutionPolicy Bypass -File scripts\sign-release.ps1 -Out FitTrack.
 - Raise `versionCode` in `app/build.gradle.kts` for each release.
 - Google Play wants an app bundle (`gradlew.bat :app:bundleRelease`) signed with your key, not this APK.
 
+## Floating map
+
+Leave the app while a GPS session is recording and the live map stays on screen in a small window (picture-in-picture),
+with the time, the distance and how far is left when following a line. Tap it for pause, full screen and close. Closing
+it doesn't stop the recording.
+
 ## Finding the way back
 
 - While recording, **Take me back the way I came** guides you to the start along your own track: a dashed line, an arrow

@@ -82,18 +82,16 @@ fun InkMap(
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, e ->
             when (e) {
-                Lifecycle.Event.ON_START -> view.onStart()
-                Lifecycle.Event.ON_RESUME -> view.onResume()
-                Lifecycle.Event.ON_PAUSE -> view.onPause()
-                Lifecycle.Event.ON_STOP -> view.onStop()
+                // Not on resume and pause: the floating map counts as paused but has to keep drawing.
+                Lifecycle.Event.ON_START -> { view.onStart(); view.onResume() }
+                Lifecycle.Event.ON_STOP -> { view.onPause(); view.onStop() }
                 else -> {}
             }
         }
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
-            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) view.onPause()
-            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) view.onStop()
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) { view.onPause(); view.onStop() }
             map = null
             style = null
             view.onDestroy()

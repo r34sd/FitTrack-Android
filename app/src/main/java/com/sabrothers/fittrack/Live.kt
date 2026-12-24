@@ -24,12 +24,24 @@ data class LiveInfo(
     val pausedSec: Double? = null,
     /** Value and label pairs, most important first. */
     val metrics: List<Pair<String, String>>,
+    /** What's left of the line being followed. */
+    val guide: String? = null,
 ) {
     enum class Kind(val label: String, val tab: Int) {
         GPS("GPS", Tab.ROUTES), SENSORS("Sensors", Tab.WORKOUTS), STRENGTH("Strength", Tab.WORKOUTS)
     }
 
     companion object {
+        fun guideText(g: PathGuide, km: Boolean): String? {
+            val p = g.progress ?: return null
+            val goal = if (g.back) "start" else "end"
+            return when {
+                p.arrived -> "You're at the $goal"
+                p.offPath -> "${distanceString(p.offBy, km)} off, head ${compassPoint(p.direction)}"
+                else -> "${distanceString(p.remaining, km)} to $goal"
+            }
+        }
+
         fun current(): LiveInfo? {
             val km = app.store.useKg
             app.routes.session?.let { s ->
@@ -38,7 +50,7 @@ data class LiveInfo(
                 else metrics += paceString(s.speed?.takeIf { it > 0.3 }?.let { 1 / it }, km) to if (km) "/km" else "/mi"
                 if (s.steps > 0) metrics += grouped(s.steps) to "steps"
                 return LiveInfo(Kind.GPS, s.type.label, s.start + s.pausedTotal, s.pausedAt?.let { s.movingSec(it) },
-                    metrics.filter { it.first != "–" })
+                    metrics.filter { it.first != "–" }, s.guide?.let { guideText(it, km) })
             }
             app.motion.session?.let { s ->
                 return LiveInfo(Kind.SENSORS, s.type.label, s.start, null, listOf(
@@ -94,6 +106,11 @@ class SessionService : Service() {
         private const val NOTIFICATION = 1
         private const val ACTION_PAUSE = "pause"
 
+        /** Pauses or resumes the GPS session. */
+        fun pauseIntent(context: Context): PendingIntent = PendingIntent.getService(
+            context, 2, Intent(context, SessionService::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE,
+        )
+
         fun start(context: Context) {
             app.ask(FitTrackApp.NOTIFICATIONS) {
                 if (LiveInfo.current() != null) {
@@ -131,14 +148,11 @@ class SessionService : Service() {
 
             val paused = info.pausedSec
             b.setContentTitle(if (paused == null) "${info.title} · ${info.kind.label}" else "${info.title} · Paused at ${durationString(paused)}")
-                .setContentText(info.metrics.joinToString("  ·  ") { (v, l) -> if (l == "distance") v else "$v $l" })
+                .setContentText((listOfNotNull(info.guide) + info.metrics.map { (v, l) -> if (l == "distance") v else "$v $l" }).joinToString("  ·  "))
             if (paused == null) b.setWhen(info.timerStart).setUsesChronometer(true).setShowWhen(true)
             else b.setShowWhen(false)
             if (info.kind == LiveInfo.Kind.GPS) {
-                val pause = PendingIntent.getService(
-                    context, 2, Intent(context, SessionService::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE,
-                )
-                b.addAction(0, if (paused == null) "Pause" else "Resume", pause)
+                b.addAction(0, if (paused == null) "Pause" else "Resume", pauseIntent(context))
             }
             return b.build()
         }

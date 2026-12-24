@@ -47,6 +47,9 @@ class FitTrackApp : Application() {
 
     var foreground by mutableStateOf(false)
         private set
+    /** The app is minimised to the small floating map. */
+    var floating by mutableStateOf(false)
+        private set
     var transferOpen by mutableStateOf(false)
 
     /** Set by the activity while it exists. */
@@ -111,6 +114,14 @@ class FitTrackApp : Application() {
         auto.importHistory()
         scope.launch { library.reload() }
         if (store.selectedTab == Tab.ROUTES) routes.locate(askIfNeeded = false)
+    }
+
+    fun onFloating(on: Boolean) {
+        floating = on
+        if (!on) return
+        store.selectedTab = Tab.ROUTES
+        // YouTube's player has to be visible to play.
+        player.onBackground()
     }
 
     fun onBackground() {

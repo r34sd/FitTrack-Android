@@ -51,6 +51,7 @@ private val tabs = listOf(
 fun AppRoot() {
     val store = app.store
     val holder = rememberSaveableStateHolder()
+    val floating = app.floating
     BackHandler(store.selectedTab != Tab.TODAY) { store.selectedTab = Tab.TODAY }
 
     Box(Modifier.fillMaxSize().background(Ink.bg)) {
@@ -77,16 +78,19 @@ fun AppRoot() {
                         }
                     }
                 }
-                PlayerBubble(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 10.dp))
-                ToastHost(Modifier.align(Alignment.BottomCenter))
+                if (!floating) {
+                    PlayerBubble(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 10.dp))
+                    ToastHost(Modifier.align(Alignment.BottomCenter))
+                }
             }
-            if (!WindowInsets.isImeVisible) {
+            if (!floating && !WindowInsets.isImeVisible) {
                 MiniPlayer()
                 TabBar()
             }
         }
-        NowPlaying()
+        if (!floating) NowPlaying()
     }
+    if (floating) return
 
     val library = app.library
     library.sharedSong?.let { song ->

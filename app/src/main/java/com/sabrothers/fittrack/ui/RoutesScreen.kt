@@ -52,6 +52,8 @@ fun RoutesScreen() {
         routes.locate()
         onDispose { routes.idle() }
     }
+    val floating = app.floating
+    LaunchedEffect(floating) { if (session != null) target = MapTarget.Follow(++follow) }
     // Move the camera to whatever just changed: tracking, a chosen place, or new search results.
     LaunchedEffect(session != null, finder.places, finder.selected, finder.route) {
         val place = finder.selected
@@ -80,6 +82,11 @@ fun RoutesScreen() {
             pins = if (session != null) emptyList() else remember(finder.places, finder.selected) { finder.places.map { MapPin(it.name, it.point, it == finder.selected) } },
             user = routes.location, fit = target, topInset = top, bottomInset = bottom, onBlank = { blankMap = it },
         ) { i -> finder.places.getOrNull(i)?.let(choose) }
+
+        if (floating) {
+            FloatingStrip(session, Modifier.align(Alignment.BottomCenter).onSizeChanged { top = 0.dp; bottom = with(density) { it.height.toDp() } })
+            return@Box
+        }
 
         Column(
             Modifier.fillMaxWidth().onSizeChanged { top = with(density) { it.height.toDp() } }
@@ -240,6 +247,38 @@ private fun LivePanel(s: RouteTracker.Session, blankMap: Boolean) {
         }
     }
     if (discard) ConfirmDialog("Discard this session?", confirm = "Discard", onDismiss = { discard = false }) { routes.discard() }
+}
+
+/** Time, distance and guidance under the small floating map. */
+@Composable
+private fun FloatingStrip(s: RouteTracker.Session?, modifier: Modifier) = Column(modifier.fillMaxWidth().background(Ink.card).padding(horizontal = 10.dp, vertical = 6.dp)) {
+    if (s == null) {
+        FitText("Session ended", Type.titleMedium)
+        FitText("Tap to open FitTrack", Type.labelMedium, color = Ink.text2)
+        return@Column
+    }
+    val km = app.store.useKg
+    val now = rememberNow()
+    val paused = s.pausedAt != null
+    Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        val seconds = s.testSeconds?.let { maxOf(0.0, it - s.movingSec(now)) } ?: s.movingSec(now)
+        FitText(durationString(seconds), Type.titleMedium, Modifier.weight(1f), if (paused) Ink.gold else Ink.text)
+        FitText(distanceString(s.distance, km), Type.titleMedium)
+    }
+    val guide = s.guide
+    val p = guide?.progress
+    when {
+        // Directions stay while paused: that's when someone lost stops to look.
+        guide != null && p != null -> Row(Modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            val heading = rememberHeading(app.routes.location)
+            val tint = if (p.offPath) Ink.gold else Ink.aqua
+            if (heading != null && !p.arrived) Icon(Icons.Rounded.Navigation, null, Modifier.size(16.dp).rotate((p.direction - heading).toFloat()), tint)
+            FitText(LiveInfo.guideText(guide, km).orEmpty(), Type.labelMedium, color = tint)
+        }
+        paused -> FitText(if (s.autoPaused) "Auto-paused" else "Paused", Type.labelMedium, color = Ink.gold)
+        !app.routes.hasFreshFix && s.points.isEmpty() -> FitText("Waiting for GPS…", Type.labelMedium, color = Ink.gold)
+        else -> FitText(s.type.label, Type.labelMedium, color = Ink.text2)
+    }
 }
 
 @Composable
